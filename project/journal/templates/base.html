@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}Электронный журнал{% endblock %}</title>
+</head>
+<body>
+
+<nav>
+    <ul>
+        <li><a href="{% url 'home' %}">Главная</a></li>
+        <li><a href="{% url 'about' %}">О сайте</a></li>
+
+        {% if user.is_authenticated %}
+            {% if user.is_student and not user.is_teacher %}
+                <li><a href="{% url 'profile' %}">Мой профиль</a></li>
+            {% endif %}
+
+            {% if user.is_teacher %}
+                <li><a href="{% url 'attendance_add' %}">Отметить посещаемость</a></li>
+                <li><a href="{% url 'attendance_stats' %}">Статистика</a></li>
+                <li><a href="{% url 'group_stats' %}">Статистика по группам</a></li>
+                <li><a href="{% url 'absentees' %}">Пропуски &gt; 5</a></li>
+                <li><a href="{% url 'teacher_panel' %}">Панель преподавателя</a></li>
+            {% endif %}
+
+            <li>
+                <form method="post" action="{% url 'logout' %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit">Выйти</button>
+                </form>
+            </li>
+        {% else %}
+            <li><a href="{% url 'login' %}">Войти</a></li>
+            <li><a href="{% url 'register' %}">Регистрация</a></li>
+        {% endif %}
+    </ul>
+</nav>
+
+<hr>
+
+{% block content %}{% endblock %}
+
+</body>
+</html>

@@ -40,7 +40,7 @@ def logout_view(request):
 def my_attendance(request):
     if not request.user.is_student():
         return redirect('home')
-    records = request.user.student_profile.attendance_set.order_by('-date')
+    records = request.user.student_profile.attendance.order_by('-date')
     return render(request, 'my_attendance.html', {'records': records})
 
 def absentees(request):

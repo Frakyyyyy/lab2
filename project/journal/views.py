@@ -61,17 +61,35 @@ def absentees(request):
 def teacher_panel(request):
     return render(request, 'teacher_panel.html')
 
+@login_required
+def profile(request):
+    if request.user.is_teacher():
+        return redirect('home')
+
+    student = (
+        request.user.student_profile
+        if request.user.is_student()
+        else None
+    )
+    return render(request, 'profile.html', {'student': student})
+
+
+
 @teacher_required
 def attendance_stats(request):
     form = PeriodForm(request.GET or None)
-    start = end = None
+    has_filter = bool(request.GET)
+    if has_filter and not form.is_valid():
+        return render(request, 'stats.html', {
+            'rows': [],
+            'form': form,
+        })
+        
+    date_q = Q()
 
-    if form.is_valid() and form.cleaned_data.get('start'):
+    if has_filter:
         start = form.cleaned_data['start']
         end = form.cleaned_data['end']
-
-    date_q = Q()
-    if start and end:
         date_q = Q(attendance__date__range=(start, end))
 
     students = (
@@ -91,65 +109,25 @@ def attendance_stats(request):
     )
 
     rows = []
-    for s in students:
-        percent = round(s.attended * 100 / s.total, 1) if s.total else None
-        rows.append({
-            'student': s,
-            'total': s.total,
-            'attended': s.attended,
-            'absences': s.absences,
-            'percent': percent,
-        })
 
-    return render(request, 'stats.html', {'rows': rows, 'form': form})
-
-@login_required
-def profile(request):
-    if request.user.is_teacher():
-        return redirect('home')
-
-    student = (
-        request.user.student_profile
-        if request.user.is_student()
-        else None
-    )
-    return render(request, 'profile.html', {'student': student})
-
-
-@teacher_required
-def attendance_stats(request):
-    students = (
-        Student.objects
-        .annotate(
-            total=Count('attendance'),
-            attended=Count(
-                'attendance',
-                filter=Q(attendance__present=True),
-            ),
-            absences=Count(
-                'attendance',
-                filter=Q(attendance__present=False),
-            ),
+    for student in students:
+        percent = (
+            round(student.attended * 100 / student.total, 1)
+            if student.total else None
         )
-        .order_by('name')
-    )
 
-    rows = []
-    for s in students:
-        if s.total > 0:
-            percent = round(s.attended / s.total * 100, 1)
-        else:
-            percent = 0
         rows.append({
-            'student': s,
-            'total': s.total,
-            'attended': s.attended,
-            'absences': s.absences,
+            'student': student,
+            'total': student.total,
+            'attended': student.attended,
+            'absences': student.absences,
             'percent': percent,
         })
 
-    return render(request, 'stats.html', {'rows': rows})
-
+    return render(request, 'stats.html', {
+        'rows': rows,
+        'form': form,
+    })
 
 @teacher_required
 def group_stats(request):

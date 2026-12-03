@@ -1,18 +1,21 @@
+
 {% extends 'base.html' %}
 {% block title %}Статистика посещаемости{% endblock %}
-
 {% block content %}
 
 <h1>Статистика посещаемости по студентам</h1>
 
 <form method="get">
     {{ form.as_p }}
+
     <button type="submit">Показать</button>
     <a href="{% url 'attendance_stats' %}">Сбросить</a>
 </form>
 
 {% if form.errors %}
-    <p style="color: red;">Исправьте ошибки в форме, результаты не показаны.</p>
+    <p style="color: red;">
+        Исправьте ошибки в форме, результаты не показаны.
+    </p>
 {% endif %}
 
 <table border="1" cellpadding="6">
@@ -20,23 +23,33 @@
         <tr>
             <th>Студент</th>
             <th>Группа</th>
-            <th>Всего</th>
+            <th>Всего занятий</th>
             <th>Присутствовал</th>
             <th>Пропустил</th>
-            <th>Процент</th>
+            <th>Процент посещаемости</th>
         </tr>
     </thead>
+
     <tbody>
         {% for row in rows %}
-        <tr>
-            <td>{{ row.student.name }}</td>
-            <td>{{ row.total }}</td>
-            <td>{{ row.attended }}</td>
-            <td>{{ row.absences }}</td>
-            <td>{{ row.percent }}%</td>
-        </tr>
+            <tr>
+                <td>{{ row.student.name }}</td>
+                <td>{{ row.student.group.name }}</td>
+                <td>{{ row.total }}</td>
+                <td>{{ row.attended }}</td>
+                <td>{{ row.absences }}</td>
+                <td>
+                    {% if row.percent != None %}
+                        {{ row.percent }}%
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+            </tr>
         {% empty %}
-        <tr><td colspan="6">Нет данных</td></tr>
+            <tr>
+                <td colspan="6">Нет данных</td>
+            </tr>
         {% endfor %}
     </tbody>
 </table>
